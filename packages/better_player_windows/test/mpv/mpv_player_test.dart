@@ -320,14 +320,14 @@ void main() {
         expect(initEvent.eventType, VideoEventType.initialized);
 
         // 2. Simulate dimension change property
-        final nameUtf8 = 'width'.toNativeUtf8();
+        final nameUtf8 = 'dwidth'.toNativeUtf8();
         final dataPtr = calloc<ffi.Int64>()..value = 1920;
         final prop = calloc<MpvEventProperty>()
           ..ref.name = nameUtf8
           ..ref.format = MpvFormat.int64
           ..ref.data = dataPtr.cast();
 
-        final heightName = 'height'.toNativeUtf8();
+        final heightName = 'dheight'.toNativeUtf8();
         final heightData = calloc<ffi.Int64>()..value = 1080;
         final heightProp = calloc<MpvEventProperty>()
           ..ref.name = heightName
