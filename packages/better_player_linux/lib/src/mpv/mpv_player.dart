@@ -5,11 +5,13 @@ import 'dart:io';
 import 'package:better_player_linux/src/mpv/mpv_ffi.dart';
 import 'package:better_player_platform_interface/better_player_platform_interface.dart';
 import 'package:ffi/ffi.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as path;
 
 abstract class BetterPlayerLinuxPlayer {
   int get textureId;
+  ValueNotifier<int> get rotationNotifier;
   Stream<VideoEvent> get events;
   Future<void> dispose();
   Future<void> setDataSource(DataSource dataSource);
@@ -65,6 +67,9 @@ class MpvPlayer implements BetterPlayerLinuxPlayer {
   Duration? _overriddenDuration;
   double _width = 0;
   double _height = 0;
+  int _rotation = 0;
+  @override
+  final ValueNotifier<int> rotationNotifier = ValueNotifier<int>(0);
   String? _currentKey;
 
   void _applyBufferingConfiguration() {
@@ -92,10 +97,9 @@ class MpvPlayer implements BetterPlayerLinuxPlayer {
     _observeProperty(name: 'eof-reached', format: MpvFormat.flag);
     _observeProperty(name: 'seeking', format: MpvFormat.flag);
     _observeProperty(name: 'paused-for-cache', format: MpvFormat.flag);
-    _observeProperty(name: 'width', format: MpvFormat.int64);
-    _observeProperty(name: 'height', format: MpvFormat.int64);
     _observeProperty(name: 'dwidth', format: MpvFormat.int64);
     _observeProperty(name: 'dheight', format: MpvFormat.int64);
+    _observeProperty(name: 'video-dec-params/rotate', format: MpvFormat.int64);
     _observeProperty(
       name: 'demuxer-cache-time',
       format: MpvFormat.doubleFormat,
@@ -104,6 +108,8 @@ class MpvPlayer implements BetterPlayerLinuxPlayer {
 
     // Suppress mpv native OSD subtitles so PlayerSubtitlesDrawer renders them in Flutter.
     _setPropertyString(name: 'sub-visibility', value: 'no');
+    // Disable mpv software rotation; Flutter rotates the texture via RotatedBox.
+    _setPropertyString(name: 'video-rotate', value: 'no');
 
     // Request mpv warnings and errors for logging
     final warnStr = 'warn'.toNativeUtf8();
@@ -229,10 +235,13 @@ class MpvPlayer implements BetterPlayerLinuxPlayer {
     final dHeight = _getIntProperty('dheight').toDouble();
     _width = dWidth > 0 ? dWidth : _getIntProperty('width').toDouble();
     _height = dHeight > 0 ? dHeight : _getIntProperty('height').toDouble();
+    _rotation = _normalizeRotation(_getIntProperty('video-dec-params/rotate'));
+    rotationNotifier.value = _rotation;
+    final size = _displaySize();
 
     _log(
       message:
-          'onInitialized: dur=${_duration.inMilliseconds}ms, size=${_width.toInt()}x${_height.toInt()}',
+          'onInitialized: dur=${_duration.inMilliseconds}ms, size=${size.width.toInt()}x${size.height.toInt()}',
     );
 
     _eventController.add(
@@ -240,7 +249,7 @@ class MpvPlayer implements BetterPlayerLinuxPlayer {
         eventType: VideoEventType.initialized,
         key: _currentKey,
         duration: _duration,
-        size: Size(_width, _height),
+        size: size,
       ),
     );
   }
@@ -296,7 +305,6 @@ class MpvPlayer implements BetterPlayerLinuxPlayer {
             );
           }
         }
-      case 'width':
       case 'dwidth':
         if (prop.ref.data != ffi.nullptr) {
           final newWidth = prop.ref.data.cast<ffi.Int64>().value.toDouble();
@@ -305,12 +313,22 @@ class MpvPlayer implements BetterPlayerLinuxPlayer {
             _notifyDimensionUpdate();
           }
         }
-      case 'height':
       case 'dheight':
         if (prop.ref.data != ffi.nullptr) {
           final newHeight = prop.ref.data.cast<ffi.Int64>().value.toDouble();
           if (newHeight > 0 && newHeight != _height) {
             _height = newHeight;
+            _notifyDimensionUpdate();
+          }
+        }
+      case 'video-dec-params/rotate':
+        if (prop.ref.data != ffi.nullptr) {
+          final newRotation = _normalizeRotation(
+            prop.ref.data.cast<ffi.Int64>().value,
+          );
+          if (newRotation != _rotation) {
+            _rotation = newRotation;
+            rotationNotifier.value = _rotation;
             _notifyDimensionUpdate();
           }
         }
@@ -372,6 +390,17 @@ class MpvPlayer implements BetterPlayerLinuxPlayer {
     }
   }
 
+  int _normalizeRotation(int degrees) {
+    return ((degrees % 360) + 360) % 360;
+  }
+
+  Size _displaySize() {
+    if (_rotation % 180 != 0) {
+      return Size(_height, _width);
+    }
+    return Size(_width, _height);
+  }
+
   void _notifyDimensionUpdate() {
     if (_width > 0 && _height > 0) {
       _eventController.add(
@@ -379,7 +408,7 @@ class MpvPlayer implements BetterPlayerLinuxPlayer {
           eventType: VideoEventType.changedSize,
           key: _currentKey,
           duration: _duration,
-          size: Size(_width, _height),
+          size: _displaySize(),
         ),
       );
     }
