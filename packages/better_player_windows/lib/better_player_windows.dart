@@ -356,6 +356,20 @@ class BetterPlayerWindows extends BetterPlayerPlatform {
 
   @override
   Widget buildView(int? textureId) {
-    return Texture(textureId: textureId!);
+    final player = textureId != null ? _players[textureId] : null;
+    if (player == null) {
+      return Texture(textureId: textureId!);
+    }
+    return ValueListenableBuilder<int>(
+      valueListenable: player.rotationNotifier,
+      builder: (context, rotation, child) {
+        final quarterTurns = (rotation ~/ 90) % 4;
+        if (quarterTurns == 0) {
+          return child!;
+        }
+        return RotatedBox(quarterTurns: quarterTurns, child: child);
+      },
+      child: Texture(textureId: textureId!),
+    );
   }
 }

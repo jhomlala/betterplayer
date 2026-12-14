@@ -1,5 +1,7 @@
 ## Unreleased
 - Fixed: Cleared previous `C.TRACK_TYPE_AUDIO` overrides in `BetterPlayer.setAudioTrack` before adding a new `TrackSelectionOverride` so HLS audio track switching works reliably.
+- Updated: Lowered the Java and Kotlin JVM target from 21 to 17, so apps that build with JDK 17 can compile the plugin (by @SuperWes).
+
 
 ## 1.14.0
 - Fixed: Added ProGuard/R8 consumer rules (`proguard-rules.pro`) and `@Keep` annotations on JNI-accessed `BetterPlayer` members so release builds do not strip JNI bindings.
