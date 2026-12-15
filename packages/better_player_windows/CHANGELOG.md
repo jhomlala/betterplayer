@@ -1,4 +1,4 @@
-## Unreleased
+## 1.5.2
 - Fixed: Applied video rotation metadata (`video-dec-params/rotate`) via `RotatedBox` and swapped reported display dimensions for 90/270-degree videos, while observing `dwidth`/`dheight` only to prevent size races.
 
 ## 1.5.1

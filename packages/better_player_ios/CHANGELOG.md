@@ -1,4 +1,4 @@
-## Unreleased
+## 1.16.1
 - Fixed: `setMixWithOthers(false)` left the audio session mixing with other audio when the category was already `.playback` with the `.mixWithOthers` option, which kept the player off the Lock Screen and Control Center. The category options are now cleared explicitly.
 
 ## 1.16.0
