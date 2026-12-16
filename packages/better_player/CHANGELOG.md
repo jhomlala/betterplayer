@@ -1,5 +1,6 @@
-## Unreleased
+## 1.39.1
 - Updated: Relaxed the `wakelock_plus`, `xml`, and `cupertino_icons` dependency constraints to `>=1.5.0 <2.0.0`, `>=6.5.0 <8.0.0`, and `>=1.0.8 <3.0.0`, so apps that still depend on `win32` 5, `xml` 6, or `cupertino_icons` 1 can resolve `better_player` (by @SuperWes).
+- Updated: Bumped federated sub-packages: `better_player_android` to `^1.14.1`, `better_player_ios` to `^1.16.1`, `better_player_linux` to `^1.1.2`, and `better_player_windows` to `^1.5.2`.
 
 ## 1.39.0
 - Fixed: Forwarded `drmType` and `token` to platform DRM configuration for Web and Token DRM compatibility, and copied headers to prevent `UnsupportedError` on unmodifiable header maps.
